@@ -1,0 +1,11 @@
+services:
+  search_api_switch_test.subscriber:
+    class: Drupal\search_api_switch_test\EventSubscriber\SwitchTestSubscriber
+    arguments: ['@state']
+    tags:
+      - { name: event_subscriber }
+  search_api_switch_test.uninstall_validator:
+    class: Drupal\search_api_switch_test\TestUninstallValidator
+    arguments: ['@state']
+    tags:
+      - { name: module_install.uninstall_validator }

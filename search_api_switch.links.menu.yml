@@ -1,0 +1,6 @@
+search_api_switch.overview:
+  title: 'Switch to Search API'
+  description: 'Move from core Search pages to Search API, reversibly.'
+  route_name: search_api_switch.overview
+  parent: system.admin_config_search
+  weight: 20

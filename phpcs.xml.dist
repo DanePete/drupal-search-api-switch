@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="search_api_switch">
+  <description>Coding standards for Search API Switch: Drupal and DrupalPractice in full.</description>
+  <arg name="extensions" value="engine,inc,install,module,php,profile,test,theme,info,txt,md,yml"/>
+  <file>.</file>
+  <exclude-pattern>*/node_modules/*</exclude-pattern>
+  <exclude-pattern>*/vendor/*</exclude-pattern>
+  <rule ref="Drupal"/>
+  <rule ref="DrupalPractice"/>
+</ruleset>

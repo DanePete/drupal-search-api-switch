@@ -1,0 +1,49 @@
+search_api_switch.overview:
+  path: '/admin/config/search/search-api-switch'
+  defaults:
+    _form: '\Drupal\search_api_switch\Form\PlanForm'
+    _title: 'Switch to Search API'
+  requirements:
+    _permission: 'administer search_api_switch'
+  options:
+    _admin_route: TRUE
+
+search_api_switch.verify:
+  path: '/admin/config/search/search-api-switch/verify'
+  defaults:
+    _form: '\Drupal\search_api_switch\Form\VerifyForm'
+    _title: 'Verify the switch'
+  requirements:
+    _permission: 'administer search_api_switch'
+  options:
+    _admin_route: TRUE
+
+search_api_switch.cutover:
+  path: '/admin/config/search/search-api-switch/cutover'
+  defaults:
+    _form: '\Drupal\search_api_switch\Form\CutoverForm'
+    _title: 'Cut over to Search API'
+  requirements:
+    _permission: 'administer search_api_switch'
+  options:
+    _admin_route: TRUE
+
+search_api_switch.rollback:
+  path: '/admin/config/search/search-api-switch/rollback'
+  defaults:
+    _form: '\Drupal\search_api_switch\Form\RollbackForm'
+    _title: 'Roll back the switch'
+  requirements:
+    _permission: 'administer search_api_switch'
+  options:
+    _admin_route: TRUE
+
+search_api_switch.uninstall_search:
+  path: '/admin/config/search/search-api-switch/uninstall-search'
+  defaults:
+    _form: '\Drupal\search_api_switch\Form\UninstallSearchForm'
+    _title: 'Uninstall core Search'
+  requirements:
+    _permission: 'administer search_api_switch'
+  options:
+    _admin_route: TRUE

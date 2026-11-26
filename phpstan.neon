@@ -1,0 +1,5 @@
+# Search API Switch is held to level 8 with phpstan-drupal and the
+# deprecation rules (both loaded by phpstan/extension-installer), no baseline.
+parameters:
+  level: 8
+  treatPhpDocTypesAsCertain: false

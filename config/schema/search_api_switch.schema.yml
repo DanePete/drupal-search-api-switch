@@ -1,0 +1,136 @@
+# The ledger records everything a switch created or changed, so rollback can
+# remove exactly that. It is configuration (not state) on purpose: sites that
+# deploy configuration carry the record to every environment with the things
+# it describes.
+search_api_switch.ledger:
+  type: config_object
+  label: 'Search API Switch ledger'
+  mapping:
+    stage:
+      type: string
+      label: 'Stage of the switch'
+      constraints:
+        Choice:
+          - ''
+          - applying
+          - applied
+          - cutover
+          - finalized
+    fingerprint:
+      type: string
+      label: 'Fingerprint of the applied plan'
+    run:
+      type: string
+      label: 'Identifier of the apply run that owns this record'
+    applied:
+      type: timestamp
+      label: 'When the plan was applied'
+    cutover:
+      type: timestamp
+      label: 'When the site was cut over'
+    options:
+      type: search_api_switch.plan_options
+      label: 'Options the plan was applied with'
+    server:
+      type: string
+      label: 'Search API server used'
+    index:
+      type: string
+      label: 'Search API index created'
+    pages:
+      type: sequence
+      label: 'Migrated search pages'
+      sequence:
+        type: mapping
+        label: 'Migrated search page'
+        mapping:
+          page:
+            type: string
+            label: 'Core search page ID'
+          plugin:
+            type: string
+            label: 'Search plugin the page used'
+          view:
+            type: string
+            label: 'View ID'
+          path:
+            type: string
+            label: 'Path the view answers on'
+          search_root:
+            type: boolean
+            label: 'Whether the view also answers on /search'
+          default:
+            type: boolean
+            label: 'Whether this was the page core redirected /search to'
+    created:
+      type: sequence
+      label: 'Configuration created by the switch'
+      sequence:
+        type: mapping
+        label: 'Created configuration'
+        mapping:
+          name:
+            type: string
+            label: 'Configuration name'
+          kind:
+            type: string
+            label: 'Kind'
+          uuid:
+            type: uuid
+            label: 'UUID at creation'
+          hash:
+            type: string
+            label: 'Content hash after the switch last wrote it'
+          source:
+            type: string
+            label: 'Configuration this replaces, for blocks'
+    modified:
+      type: sequence
+      label: 'Existing configuration changed by the switch'
+      sequence:
+        type: mapping
+        label: 'Changed configuration'
+        mapping:
+          name:
+            type: string
+            label: 'Configuration name'
+          uuid:
+            type: uuid
+            label: 'UUID'
+          status_before:
+            type: boolean
+            label: 'Status before the switch changed it'
+          status_after:
+            type: boolean
+            label: 'Status the switch set'
+    installed_modules:
+      type: sequence
+      label: 'Modules installed by the switch'
+      sequence:
+        type: string
+        label: 'Module'
+
+search_api_switch.plan_options:
+  type: mapping
+  label: 'Plan options'
+  mapping:
+    server:
+      type: string
+      label: 'Existing server ID, or empty to create a database server'
+    pages:
+      type: sequence
+      label: 'Search pages to migrate, or empty for every enabled content page'
+      nullable: true
+      sequence:
+        type: string
+        label: 'Search page ID'
+    language:
+      type: string
+      label: 'Language mode'
+      constraints:
+        Choice:
+          - all
+          - current
+    search_root:
+      type: boolean
+      label: 'Also answer on /search'

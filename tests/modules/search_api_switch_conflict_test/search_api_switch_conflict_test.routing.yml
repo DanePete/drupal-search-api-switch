@@ -1,0 +1,7 @@
+search_api_switch_conflict_test.page:
+  path: '/search/node'
+  defaults:
+    _controller: '\Drupal\search_api_switch_conflict_test\Controller\ConflictController::page'
+    _title: 'Acme product finder'
+  requirements:
+    _permission: 'access content'

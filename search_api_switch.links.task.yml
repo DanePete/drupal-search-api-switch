@@ -1,0 +1,20 @@
+search_api_switch.overview:
+  title: 'Plan'
+  route_name: search_api_switch.overview
+  base_route: search_api_switch.overview
+  weight: 0
+search_api_switch.verify:
+  title: 'Verify'
+  route_name: search_api_switch.verify
+  base_route: search_api_switch.overview
+  weight: 10
+search_api_switch.cutover:
+  title: 'Cut over'
+  route_name: search_api_switch.cutover
+  base_route: search_api_switch.overview
+  weight: 20
+search_api_switch.rollback:
+  title: 'Roll back'
+  route_name: search_api_switch.rollback
+  base_route: search_api_switch.overview
+  weight: 30

@@ -1,0 +1,14 @@
+search.plugin.google_json_api_search:
+  type: mapping
+  label: 'Google JSON API search stand-in'
+
+block.settings.google_cse:
+  type: block_settings
+  label: 'Google Programmable Search block stand-in'
+  mapping:
+    search_id:
+      type: string
+      label: 'Search page'
+    search_type:
+      type: string
+      label: 'Search type'

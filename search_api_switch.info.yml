@@ -1,0 +1,9 @@
+name: 'Search API Switch'
+type: module
+description: 'Guided, reversible move from the core Search module to Search API: plan, apply, verify, cut over and roll back.'
+package: Search
+core_version_requirement: ^11.3 || ^12
+configure: search_api_switch.overview
+dependencies:
+  - search_api:search_api
+  - drupal:views

@@ -1,0 +1,16 @@
+stage: ''
+fingerprint: ''
+run: ''
+applied: 0
+cutover: 0
+options:
+  server: ''
+  pages: null
+  language: all
+  search_root: true
+server: ''
+index: ''
+pages: {  }
+created: {  }
+modified: {  }
+installed_modules: {  }

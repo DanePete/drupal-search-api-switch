@@ -1,0 +1,6 @@
+name: 'Search API Switch backend test'
+type: module
+description: 'Lets the tests install Search API Database Search on Drupal 12, or pretend it is incompatible.'
+package: Testing
+hidden: true
+core_version_requirement: ^11.3 || ^12

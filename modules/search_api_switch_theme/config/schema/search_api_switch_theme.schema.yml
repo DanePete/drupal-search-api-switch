@@ -1,0 +1,7 @@
+views.view.*.third_party.search_api_switch_theme:
+  type: mapping
+  label: 'Search API Switch theme compatibility'
+  mapping:
+    core_search:
+      type: boolean
+      label: 'Render this view as core Search rendered the page it replaces'

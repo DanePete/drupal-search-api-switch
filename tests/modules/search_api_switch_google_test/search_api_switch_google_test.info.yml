@@ -1,0 +1,8 @@
+name: 'Search API Switch Google test'
+type: module
+description: 'Stand-ins for the Google JSON API and Google Programmable Search modules, with their plugin IDs and no network access.'
+package: Testing
+hidden: true
+core_version_requirement: ^11.3 || ^12
+dependencies:
+  - drupal:search

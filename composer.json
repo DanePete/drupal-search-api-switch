@@ -1,0 +1,38 @@
+{
+    "name": "drupal/search_api_switch",
+    "type": "drupal-module",
+    "description": "Guided, reversible move from the core Search module to Search API: plan, apply, verify, cut over and roll back.",
+    "keywords": [
+        "Drupal",
+        "Search API",
+        "search",
+        "migration",
+        "Drupal 12"
+    ],
+    "license": "GPL-2.0-or-later",
+    "homepage": "https://www.drupal.org/project/search_api_switch",
+    "authors": [
+        {
+            "name": "Dane Petersen",
+            "homepage": "https://www.drupal.org/u/deadnorth",
+            "role": "Maintainer"
+        }
+    ],
+    "support": {
+        "issues": "https://www.drupal.org/project/issues/search_api_switch",
+        "source": "https://git.drupalcode.org/project/search_api_switch"
+    },
+    "require": {
+        "php": ">=8.3",
+        "drupal/core": "^11.3 || ^12",
+        "drupal/search_api": "^1.43"
+    },
+    "require-dev": {
+        "drupal/search": "^1.0"
+    },
+    "suggest": {
+        "drupal/search": "The contributed Search project, the Search module on Drupal 12; on Drupal 11 it is part of core.",
+        "drupal/search_api_solr": "Lets the switch target an existing Apache Solr server instead of the database backend.",
+        "drush/drush": "Drush 13 (or 14 on Drupal 12) commands to plan, apply, verify, cut over and roll back from deploy scripts."
+    }
+}

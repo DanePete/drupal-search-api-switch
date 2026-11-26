@@ -1,0 +1,61 @@
+################
+# DrupalCI GitLabCI template
+#
+# Gitlab-ci.yml to replicate DrupalCI testing for Contrib
+#
+# With thanks to:
+# - The GitLab Acceleration Initiative participants
+# - DrupalSpoons
+################
+
+################
+# Guidelines
+#
+# This template is designed to give any Contrib maintainer everything they need to test, without requiring modification.
+# It is also designed to keep up to date with Core Development automatically through the use of include files that can be centrally maintained.
+# As long as you include the project, ref and three files below, any future updates added by the Drupal Association will be used in your
+# pipelines automatically. However, you can modify this template if you have additional needs for your project.
+# The full documentation is on https://project.pages.drupalcode.org/gitlab_templates/
+################
+
+include:
+  - project: $_GITLAB_TEMPLATES_REPO
+    ref: $_GITLAB_TEMPLATES_REF
+    file:
+      - '/includes/include.drupalci.main.yml'
+      - '/includes/include.drupalci.variables.yml'
+      - '/includes/include.drupalci.workflows.yml'
+
+################
+# Pipeline configuration variables
+#
+# These are the variables provided to the Run Pipeline form that a user may want to override.
+#
+# Docs at https://git.drupalcode.org/project/gitlab_templates/-/blob/main/includes/include.drupalci.variables.yml
+################
+variables:
+  OPT_IN_TEST_PREVIOUS_MINOR: '1'
+  OPT_IN_TEST_NEXT_MAJOR: '1'
+  OPT_IN_TEST_MAX_PHP: '1'
+  # Only the test group. The benchmark in tests/src/Benchmark is in its own
+  # group, "search_api_switch_benchmark", and is run by hand.
+  _PHPUNIT_TESTGROUPS: 'search_api_switch'
+
+################
+# Database targets
+#
+# The template tests on MariaDB. These jobs also run the full suite on
+# PostgreSQL and SQLite, the other engines Drupal core supports, using the
+# template's own semantic labels for type and version.
+################
+phpunit (PostgreSQL):
+  extends: phpunit
+  variables:
+    _TARGET_DB_TYPE: '$POSTGRESQL'
+    _TARGET_DB_VERSION: '$CORE_PGSQL_MIN'
+
+phpunit (SQLite):
+  extends: phpunit
+  variables:
+    _TARGET_DB_TYPE: '$SQLITE'
+    _TARGET_DB_VERSION: '$CORE_SQLITE_MIN'

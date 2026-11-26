@@ -1,0 +1,13 @@
+name: 'Search API Switch test theme'
+type: theme
+description: 'Styles the core search block by its plugin and form IDs, as Olivero does, on every Drupal version.'
+package: Testing
+hidden: true
+core_version_requirement: ^11.3 || ^12
+base theme: false
+regions:
+  header: Header
+  primary_menu: 'Primary menu'
+  secondary_menu: 'Secondary menu'
+  content: Content
+  footer: Footer

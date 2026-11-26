@@ -1,0 +1,91 @@
+services:
+  _defaults:
+    autowire: true
+
+  logger.channel.search_api_switch:
+    parent: logger.channel_base
+    arguments: ['search_api_switch']
+
+  search_api_switch.analyzer:
+    class: Drupal\search_api_switch\Analysis\SiteAnalyzer
+    arguments:
+      $moduleList: '@extension.list.module'
+      $themeList: '@extension.list.theme'
+      $routeProvider: '@router.route_provider'
+      # Optional: Search may be uninstalled, or absent on Drupal 12, and
+      # path_alias is not required on every site.
+      $aliasRepository: '@?path_alias.repository'
+      $searchPageRepository: '@?search.search_page_repository'
+      $searchPluginManager: '@?plugin.manager.search'
+      $menuLinkManager: '@?plugin.manager.menu.link'
+  Drupal\search_api_switch\Analysis\SiteAnalyzer: '@search_api_switch.analyzer'
+
+  search_api_switch.plan_builder:
+    class: Drupal\search_api_switch\Plan\PlanBuilder
+  Drupal\search_api_switch\Plan\PlanBuilder: '@search_api_switch.plan_builder'
+
+  search_api_switch.ledger:
+    class: Drupal\search_api_switch\Switch\SwitchLedger
+    arguments:
+      $configStorage: '@config.storage'
+  Drupal\search_api_switch\Switch\SwitchLedger: '@search_api_switch.ledger'
+
+  search_api_switch.planner:
+    class: Drupal\search_api_switch\Switch\SwitchPlanner
+  Drupal\search_api_switch\Switch\SwitchPlanner: '@search_api_switch.planner'
+
+  search_api_switch.definition_builder:
+    class: Drupal\search_api_switch\Switch\DefinitionBuilder
+  Drupal\search_api_switch\Switch\DefinitionBuilder: '@search_api_switch.definition_builder'
+
+  search_api_switch.applier:
+    class: Drupal\search_api_switch\Switch\SwitchApplier
+    arguments:
+      $lock: '@lock'
+      $routeBuilder: '@router.builder'
+      $logger: '@logger.channel.search_api_switch'
+      $indexingBatchHelper: '@search_api.indexing_batch_helper'
+  Drupal\search_api_switch\Switch\SwitchApplier: '@search_api_switch.applier'
+
+  search_api_switch.indexer:
+    class: Drupal\search_api_switch\Switch\SwitchIndexer
+    arguments:
+      $indexTaskManager: '@search_api.index_task_manager'
+      $memoryCache: '@entity.memory_cache'
+  Drupal\search_api_switch\Switch\SwitchIndexer: '@search_api_switch.indexer'
+
+  search_api_switch.verifier:
+    class: Drupal\search_api_switch\Verify\SwitchVerifier
+    arguments:
+      $keyValueFactory: '@keyvalue'
+  Drupal\search_api_switch\Verify\SwitchVerifier: '@search_api_switch.verifier'
+
+  search_api_switch.cutover:
+    class: Drupal\search_api_switch\Switch\SwitchCutover
+    arguments:
+      $moduleList: '@extension.list.module'
+      $indexTaskManager: '@search_api.index_task_manager'
+      $routeBuilder: '@router.builder'
+      $lock: '@lock'
+      $logger: '@logger.channel.search_api_switch'
+      $uninstallValidators: !tagged_iterator module_install.uninstall_validator
+      $applier: '@search_api_switch.applier'
+  Drupal\search_api_switch\Switch\SwitchCutover: '@search_api_switch.cutover'
+
+  search_api_switch.rollback:
+    class: Drupal\search_api_switch\Switch\SwitchRollback
+    arguments:
+      $routeBuilder: '@router.builder'
+      $lock: '@lock'
+      $logger: '@logger.channel.search_api_switch'
+  Drupal\search_api_switch\Switch\SwitchRollback: '@search_api_switch.rollback'
+
+  search_api_switch.route_subscriber:
+    class: Drupal\search_api_switch\Routing\SearchRootRouteSubscriber
+    tags:
+      - { name: event_subscriber }
+
+  search_api_switch.uninstall_validator:
+    class: Drupal\search_api_switch\SwitchUninstallValidator
+    tags:
+      - { name: module_install.uninstall_validator }

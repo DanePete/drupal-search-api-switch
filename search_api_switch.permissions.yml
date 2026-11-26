@@ -1,0 +1,4 @@
+administer search_api_switch:
+  title: 'Administer the switch to Search API'
+  description: 'Plan, apply, verify, cut over and roll back the move from core Search to Search API. This creates and deletes search servers, indexes, views and blocks, and can uninstall the Search module.'
+  restrict access: true

@@ -1,0 +1,8 @@
+name: 'Search API Switch search dependent test'
+type: module
+description: 'A module that requires core Search, as some site modules do.'
+package: Testing
+hidden: true
+core_version_requirement: ^11.3 || ^12
+dependencies:
+  - drupal:search

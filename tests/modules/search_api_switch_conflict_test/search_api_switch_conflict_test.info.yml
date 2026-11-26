@@ -1,0 +1,6 @@
+name: 'Search API Switch conflict test'
+type: module
+description: 'Claims /search/node with another route, so the plan has to refuse.'
+package: Testing
+hidden: true
+core_version_requirement: ^11.3 || ^12
