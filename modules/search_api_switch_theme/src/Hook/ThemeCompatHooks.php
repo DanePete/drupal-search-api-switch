@@ -73,6 +73,29 @@ class ThemeCompatHooks {
   }
 
   /**
+   * Implements hook_block_build_BASE_BLOCK_ID_alter() for exposed form blocks.
+   *
+   * Every Views block is a placeholder, which BigPipe streams after the page
+   * for signed-in visitors; core's search block never is. A theme script that
+   * looks for its search block once, when it loads (Olivero's header search
+   * does), finds nothing and fails on every page. The replacement renders in
+   * the page, as core's block did; the form is cacheable and cheap.
+   *
+   * @param array<string, mixed> $build
+   *   The block render array, before it is built.
+   * @param \Drupal\Core\Block\BlockPluginInterface $block
+   *   The block plugin.
+   */
+  #[Hook('block_build_views_exposed_filter_block_alter')]
+  public function blockBuildAlter(array &$build, BlockPluginInterface $block): void {
+    [$view_id] = explode('-', (string) $block->getDerivativeId(), 2) + [''];
+    $view = $view_id === '' ? NULL : $this->entityTypeManager->getStorage('view')->load($view_id);
+    if ($view instanceof ViewEntityInterface && self::isMarked($view)) {
+      $build['#create_placeholder'] = FALSE;
+    }
+  }
+
+  /**
    * Implements hook_form_FORM_ID_alter() for views_exposed_form.
    *
    * @param array<mixed> $form

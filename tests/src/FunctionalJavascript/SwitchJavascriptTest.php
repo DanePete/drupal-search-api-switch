@@ -38,6 +38,8 @@ class SwitchJavascriptTest extends WebDriverTestBase {
    * {@inheritdoc}
    */
   protected static $modules = [
+    // As on a standard site: signed-in pages stream placeholders.
+    'big_pipe',
     'block',
     'link',
     'menu_link_content',
@@ -126,23 +128,31 @@ class SwitchJavascriptTest extends WebDriverTestBase {
     $this->screenshot('plan');
     $page->pressButton('Apply this plan');
     // The apply batch, then Search API's indexing batch, run over AJAX.
-    $this->assertNotNull($assert->waitForText('The plan was applied.', 60000));
-    $assert->pageTextContains('61 of 61 items indexed');
+    $this->assertTrue($assert->waitForText('The plan was applied.', 60000));
+    // The indexing batch can still be finishing when the message appears.
+    $this->assertTrue($assert->waitForText('61 of 61 items indexed', 60000));
     $this->screenshot('applied');
 
     $this->drupalGet('admin/config/search/search-api-switch/verify');
     $page->fillField('Queries', "acme\nnorthwind");
     $page->pressButton('Compare');
-    $this->assertNotNull($assert->waitForText('Compared 2 queries.'));
+    $this->assertTrue($assert->waitForText('Compared 2 queries.'));
     $this->screenshot('verify');
 
     $this->drupalGet('admin/config/search/search-api-switch/cutover');
     $this->screenshot('cutover');
     $page->pressButton('Cut over');
-    $this->assertNotNull($assert->waitForText('The site now searches with Search API.'));
+    $this->assertTrue($assert->waitForText('The site now searches with Search API.'));
 
     $this->drupalGet('admin/config/search/search-api-switch/rollback');
     $this->screenshot('rollback');
+
+    // Signed in, with BigPipe, the theme's header search still works: the
+    // replacement block is in the page when the theme's script looks for it.
+    if ($this->olivero) {
+      $this->drupalGet('<front>');
+      $this->assertNotNull($this->openOliveroWideSearch());
+    }
     $this->drupalLogout();
 
     // A visitor searches from the header, by keyboard.
