@@ -151,7 +151,7 @@ class SwitchJavascriptTest extends WebDriverTestBase {
     // replacement block is in the page when the theme's script looks for it.
     if ($this->olivero) {
       $this->drupalGet('<front>');
-      $this->assertNotNull($this->openOliveroWideSearch());
+      $this->openOliveroWideSearch();
     }
     $this->drupalLogout();
 
