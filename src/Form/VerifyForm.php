@@ -81,11 +81,17 @@ class VerifyForm extends FormBase {
       '#tag' => 'p',
       '#value' => $this->t("Each query runs through core Search and the new view as the same user, so access rules apply equally. The comparison shows how many of core's top @top results Search API also returns. Relevance legitimately differs; look for queries where Search API finds nothing.", ['@top' => SwitchVerifier::TOP]),
     ];
+    // A re-run starts from the queries and account last compared, so a list
+    // being refined is not replaced by the suggestions.
+    $report = $this->verifier->lastReport();
+    $last = array_map(static fn (array $row): string => (string) $row['query'], $report['rows'] ?? []);
     $form['queries'] = [
       '#type' => 'textarea',
       '#title' => $this->t('Queries'),
-      '#description' => $this->t('One query per line, up to @max. The suggestions are the most common words in recently changed titles.', ['@max' => SwitchVerifier::MAX_QUERIES]),
-      '#default_value' => implode("\n", $this->verifier->sampleQueries()),
+      '#description' => $last === []
+        ? $this->t('One query per line, up to @max. The suggestions are the most common words in recently changed titles.', ['@max' => SwitchVerifier::MAX_QUERIES])
+        : $this->t('One query per line, up to @max. These are the queries last compared.', ['@max' => SwitchVerifier::MAX_QUERIES]),
+      '#default_value' => implode("\n", $last !== [] ? $last : $this->verifier->sampleQueries()),
       '#rows' => 8,
       '#required' => TRUE,
     ];
@@ -96,7 +102,7 @@ class VerifyForm extends FormBase {
         'anonymous' => $this->t('An anonymous visitor'),
         'current' => $this->t('Me (your own access rules)'),
       ],
-      '#default_value' => 'anonymous',
+      '#default_value' => ($report['account'] ?? 'anonymous') === 'user' ? 'current' : 'anonymous',
     ];
     $form['actions'] = ['#type' => 'actions'];
     $form['actions']['submit'] = [
@@ -105,7 +111,6 @@ class VerifyForm extends FormBase {
       '#button_type' => 'primary',
     ];
 
-    $report = $this->verifier->lastReport();
     if ($report !== NULL) {
       $form['report'] = $this->reportElement($report);
     }

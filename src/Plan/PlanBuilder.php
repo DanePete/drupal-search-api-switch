@@ -87,7 +87,7 @@ class PlanBuilder {
     $migrating = array_filter($pages, static fn (array $page): bool => $page['decision'] === Plan::DECISION_MIGRATE) !== [];
     if ($migrating && !$analysis->themeCompat['installed']) {
       if ($analysis->themeCompat['available']) {
-        $steps[] = new PlanStep(PlanStep::INSTALL_MODULE, self::THEME_MODULE, $this->t('Install Search API Switch theme compatibility (search_api_switch_theme), so themes render the new search forms and results as they rendered core Search. It can stay installed after the switch.'));
+        $steps[] = new PlanStep(PlanStep::INSTALL_MODULE, self::THEME_MODULE, $this->t('Install Search API Switch theme compatibility (search_api_switch_theme), so themes render the new search forms, the results page (its title, the results list and each result) and the form above the results as they rendered core Search. It can stay installed after the switch, also after core Search is uninstalled.'));
       }
       else {
         $notices[] = new Notice(Severity::Warning, 'theme_module_missing', $this->t('The Search API Switch theme compatibility module is missing from the code base, so themes will render the new search forms as plain Views exposed forms. Restore the complete Search API Switch package.'));

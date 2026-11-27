@@ -38,9 +38,6 @@ configuration rebuilt under the same machine name. The one exception is a
 replacement block the switch placed: it is deleted even when edited, because
 it only works with the view the rollback removes.
 
-The module is developed with AI assistance and reviewed and tested by the
-maintainer.
-
 ## Requirements
 
 - Drupal 11.3 or later, or Drupal 12.
@@ -62,9 +59,10 @@ maintainer.
 
 The package includes a small submodule, **Search API Switch theme
 compatibility** (`search_api_switch_theme`). The plan installs it for you; it
-presents the new search form block and results to themes the way core Search
-was presented, and can stay installed after the switch, also when Search API
-Switch itself is uninstalled.
+presents the new search form block, the form above the results and the
+results page to themes the way core Search presented them, and can stay
+installed after the switch, also when Search API Switch itself is
+uninstalled.
 
 ## Installation
 
@@ -73,12 +71,9 @@ further information, see
 [Installing Drupal Modules](https://www.drupal.org/docs/extending-drupal/installing-drupal-modules).
 
 ```bash
-composer require 'drupal/search_api_switch:^1.0@beta'
+composer require drupal/search_api_switch
 drush en search_api_switch
 ```
-
-While the 1.0.x releases are betas, Composer needs the `@beta` flag on sites
-whose `minimum-stability` is `stable`; drop it once 1.0.0 is out.
 
 Give the "Administer the switch to Search API" permission only to people who
 may change the site's search. It is marked as restricted: it creates and
@@ -349,8 +344,39 @@ submodule closes the gap for the views the switch marks:
 - the block form gets core's treatment: a search input with a visually
   hidden "Search" label, the `form__search_block_form` template suggestion,
   and the theme's own alterations for `search_block_form`;
+- the form above the results gets core's search page treatment: the
+  `search-form` class, core's inline label and field (`container-inline`),
+  the `form__search_form` template suggestion and the theme's own
+  alterations for `search_form`. The `keys` parameter, the path and the
+  pager are untouched;
 - on the results page the "Search results" heading follows the form, as in
-  core, instead of preceding it as Views prints a header.
+  core, instead of preceding it as Views prints a header;
+- the results page is titled "Search for @keywords" once keywords are
+  entered (truncated at 60 characters, as core does), and keeps the view's
+  own title before that;
+- the results themselves are rendered at render time through the theme hooks
+  core's search page uses, built as core's content search builds them: an
+  `item_list` with the suggestions `item_list__search_results__node_search`
+  and `item_list__search_results` (an ordered list, with the context
+  `plugin => node_search`), and one `search_result__node_search` per result
+  with a result holding the link, content type label, title, node, the extra
+  information other modules add through `hook_node_search_result()` (such as
+  Comment's count), the Search API excerpt as the snippet, the language, and
+  the author and date when the content type displays submitted information.
+  A theme's `item-list--search-results.html.twig` and
+  `search-result.html.twig` (Olivero's, for one) apply to the switched page
+  as they did to core's. Only the page display is changed, and only when
+  every result is content;
+- when core Search is uninstalled, its `search_result` theme hook and
+  template are gone. This module then registers an equivalent: the hook, a
+  template with core's markup, and the same preprocessing (`url`, `title`,
+  `snippet`, `info`, `info_split`, language attributes). Themes that override
+  `search-result.html.twig` keep working, and the page never breaks. While
+  Search is installed, its own hook is used and this module registers none.
+
+None of this is stored in the views: the generated configuration is the
+same with or without this module, and the views keep their own list, title
+and form when it is not installed.
 
 It has no dependency on this module and can stay installed after it.
 Uninstalling it first removes its marker from the views, which then render
@@ -379,9 +405,18 @@ that way, and the site's search would vanish.)
   template before indexing. Hide what you do not want in the "Search index"
   display of each content type.
 - **Theming**: with the theme compatibility module, a theme's templates and
-  alterations for core's search block and form apply to the replacement too.
-  Theme code that reaches into core's form structure in other ways may still
-  need a look; the plan names the templates each theme ships.
+  alterations for core's search block, search page form, results list and
+  search results apply to the replacement too. Theme code that reaches into
+  core's form structure in other ways (for example the `basic` wrapper or the
+  advanced search fields of the page form) may still need a look; the plan
+  names the templates each theme ships.
+- **What the results page still lacks**: core's "About searching" help link
+  under the form, and its advanced search form. Core's snippet is cut from
+  the rendered content (with comments added), while the snippet here is the
+  excerpt Search API builds, so the wording and the highlighting can differ;
+  an index whose backend returns no excerpt shows no snippet. A page whose
+  results are not all content keeps the view's own list. The view's "no
+  results" text is the view's own area, not core's list `#empty` text.
 - **Routes by name**: disabling a core page removes its route
   (`search.view_node_search`). Menu links to that route disappear, and a
   template that builds its URL by name fails. The plan and cutover warn about

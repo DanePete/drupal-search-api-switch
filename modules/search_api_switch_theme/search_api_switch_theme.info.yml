@@ -1,6 +1,6 @@
 name: 'Search API Switch theme compatibility'
 type: module
-description: 'Renders the search views made by Search API Switch the way themes render core Search: the form block as the core search block, and results after the form.'
+description: "Renders the search views made by Search API Switch the way themes render core Search: the form block as the core search block, and the results page through core's title, form and result theme hooks."
 package: Search
 core_version_requirement: ^11.3 || ^12
 dependencies:

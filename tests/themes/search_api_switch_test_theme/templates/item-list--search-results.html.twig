@@ -1,0 +1,15 @@
+{#
+/**
+ * @file
+ * The list of search results, marked as a front-end theme (Olivero) styles it.
+ */
+#}
+{%- if items or empty -%}
+  <ol class="acme-search-results">
+    {%- for item in items -%}
+      <li class="acme-search-results__item">{{ item.value }}</li>
+    {%- else -%}
+      <li class="acme-search-results__empty">{{ empty }}</li>
+    {%- endfor -%}
+  </ol>
+{%- endif %}

@@ -1,0 +1,20 @@
+{#
+/**
+ * @file
+ * A single search result, marked as a front-end theme (Olivero) styles it.
+ */
+#}
+<article class="acme-search-result">
+  {% if info_split.user or info_split.date %}
+    <p class="acme-search-result__meta">
+      {% if info_split.user %}<span class="acme-search-result__by">By {{ info_split.user }}</span>{% endif %}
+      {% if info_split.date %}<span class="acme-search-result__date">{{ info_split.date }}</span>{% endif %}
+    </p>
+  {% endif %}
+  {{ title_prefix }}
+  <h3 class="acme-search-result__title"{{ title_attributes }}><a href="{{ url }}">{{ title }}</a></h3>
+  {{ title_suffix }}
+  {% if snippet %}
+    <p class="acme-search-result__snippet"{{ content_attributes }}>{{ snippet }}</p>
+  {% endif %}
+</article>

@@ -153,8 +153,9 @@ class SwitchJavascriptTest extends WebDriverTestBase {
     $this->screenshot('header-desktop');
     // A native Enter keystroke, as a keyboard user submits the form.
     $field->setValue('northwind' . Key::ENTER);
-    // The front page lists content too, so wait for the results list.
-    $this->assertNotNull($assert->waitForElement('css', 'ol.search-results'));
+    // The front page lists content too, so wait for the results list: core's
+    // item list, which Olivero marks "search-results" and Stark leaves bare.
+    $this->assertNotNull($assert->waitForElement('css', 'ol.search-results, ol > li > h3 > a'));
     $assert->pageTextContains('Northwind tea imports');
     $this->assertStringContainsString('/search/node?keys=northwind', $this->getUrl());
     $assert->pageTextNotContains('Acme catalogue item 01');
@@ -165,7 +166,7 @@ class SwitchJavascriptTest extends WebDriverTestBase {
       (function () {
         const form = document.getElementById('views-exposed-form-site-search-node-search-page');
         const heading = Array.from(document.querySelectorAll('h2')).find((h) => h.textContent.trim() === 'Search results');
-        const list = document.querySelector('ol.search-results');
+        const list = document.querySelector('ol.search-results') || (document.querySelector('ol > li > h3 > a') || {closest: () => null}).closest('ol');
         if (!form || !heading || !list) {
           return 'missing';
         }
@@ -177,7 +178,7 @@ class SwitchJavascriptTest extends WebDriverTestBase {
 
     // Paging links keep core's ?page= form.
     $this->drupalGet('search/node', ['query' => ['keys' => 'acme']]);
-    $assert->elementsCount('css', 'ol.search-results > li', 10);
+    $assert->elementsCount('css', $this->olivero ? 'ol.search-results > li' : 'ol > li > h3 > a', 10);
     $next = $assert->waitForElementVisible('css', '.pager__item--next a');
     $this->assertNotNull($next);
     $this->assertStringContainsString('page=1', (string) $next->getAttribute('href'));
@@ -208,7 +209,7 @@ class SwitchJavascriptTest extends WebDriverTestBase {
     JS, json_encode($field->getAttribute('id')))), 'The phone header search can be focused and fits the screen.');
     $this->screenshot('header-phone');
     $field->setValue('northwind' . Key::ENTER);
-    $this->assertNotNull($assert->waitForElement('css', 'ol.search-results'));
+    $this->assertNotNull($assert->waitForElement('css', 'ol.search-results, ol > li > h3 > a'));
     $assert->pageTextContains('Northwind tea imports');
     $this->screenshot('results-phone');
   }

@@ -117,6 +117,38 @@ class FormPathsTest extends SwitchFunctionalTestBase {
   }
 
   /**
+   * Replacement forms placed more than once get distinct ids, as core's do.
+   *
+   * Views gives every copy of an exposed form the same id, while core's
+   * search block forms are numbered: search-block-form, search-block-form--2.
+   */
+  public function testReplacementFormIdsAreUnique(): void {
+    $this->drupalPlaceBlock('search_form_block', [
+      'id' => 'stark_search_footer',
+      'region' => 'footer',
+      'label' => 'Search again',
+    ]);
+    $this->drupalGet('<front>');
+    $core_ids = array_map(static fn ($form) => $form->getAttribute('id'), $this->getSession()->getPage()->findAll('css', 'form.search-block-form'));
+    $this->assertCount(2, $core_ids);
+    $this->assertCount(2, array_unique($core_ids), 'Core numbers its search block forms.');
+
+    $this->applyDefaultPlan();
+    $this->drupalLogin($this->operator);
+    $this->drupalGet('admin/config/search/search-api-switch/cutover');
+    $this->submitForm([], 'Cut over');
+    $this->assertSession()->pageTextContains('The site now searches with Search API.');
+    $this->drupalLogout();
+
+    $this->drupalGet('<front>');
+    $forms = $this->getSession()->getPage()->findAll('css', 'form[action$="/search/node"]');
+    $ids = array_map(static fn ($form) => (string) $form->getAttribute('id'), $forms);
+    $this->assertCount(2, $ids);
+    $this->assertCount(2, array_unique($ids), 'Each replacement form has its own id: ' . implode(', ', $ids));
+    $this->assertNotContains('', $ids);
+  }
+
+  /**
    * Search is uninstalled on a confirmation page of its own, after cutover.
    */
   public function testCutoverThenUninstall(): void {

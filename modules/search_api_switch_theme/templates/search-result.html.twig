@@ -1,0 +1,43 @@
+{#
+/**
+ * @file
+ * Stand-in for core Search's template for a single search result.
+ *
+ * Used only when core Search is uninstalled, where this module registers the
+ * "search_result" theme hook itself, with the variables and markup core's
+ * Search module gave it. Themes that override search-result.html.twig keep
+ * working.
+ *
+ * Available variables:
+ * - url: URL of the result.
+ * - title: Title of the result.
+ * - snippet: A small preview of the result.
+ * - info: String of all the meta information ready for print.
+ * - plugin_id: The machine-readable name of the plugin being executed, such
+ *   as "node_search".
+ * - title_prefix: Additional output populated by modules, intended to be
+ *   displayed in front of the main title tag that appears in the template.
+ * - title_suffix: Additional output populated by modules, intended to be
+ *   displayed after the main title tag that appears in the template.
+ * - info_split: The same data as info, split into separate parts:
+ *   - info_split.type: Node type (or item type string supplied by module).
+ *   - info_split.user: Author of the node, linked to the profile.
+ *   - info_split.date: Last update of the node, short formatted.
+ *   - info_split.comment: Number of comments, where Comment provides it.
+ * - title_attributes: HTML attributes for the title.
+ * - content_attributes: HTML attributes for the content.
+ *
+ * @see \Drupal\search_api_switch_theme\Hook\ResultsPageHooks::preprocessSearchResult()
+ */
+#}
+{{ title_prefix }}
+<h3{{ title_attributes }}>
+  <a href="{{ url }}">{{ title }}</a>
+</h3>
+{{ title_suffix }}
+{% if snippet %}
+  <p{{ content_attributes }}>{{ snippet }}</p>
+{% endif %}
+{% if info %}
+  <p>{{ info }}</p>
+{% endif %}

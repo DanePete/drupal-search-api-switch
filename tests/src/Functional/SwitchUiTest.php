@@ -65,10 +65,14 @@ class SwitchUiTest extends SwitchFunctionalTestBase {
 
     $this->drupalLogin($this->operator);
     $this->drupalGet('admin/config/search/search-api-switch/verify');
-    $this->submitForm(['queries' => "acme\nnorthwind\nzeppelin"], 'Compare');
+    $this->submitForm(['queries' => "acme\nnorthwind\nzeppelin", 'account' => 'current'], 'Compare');
     $assert->pageTextContains('Compared 3 queries.');
     $assert->pageTextContains('Neither found anything');
     $assert->elementTextContains('css', 'table', 'acme');
+    // A re-run starts from what was last compared, not the suggestions.
+    $this->drupalGet('admin/config/search/search-api-switch/verify');
+    $assert->fieldValueEquals('queries', "acme\nnorthwind\nzeppelin");
+    $assert->fieldValueEquals('account', 'current');
 
     $this->drupalGet('admin/config/search/search-api-switch/cutover');
     $assert->pageTextContains('has indexed all 5 items');
@@ -85,9 +89,12 @@ class SwitchUiTest extends SwitchFunctionalTestBase {
     $assert->pageTextContains('Visiting the Acme factory');
     $assert->pageTextNotContains('Northwind tea imports');
     $assert->pageTextNotContains('Unpublished Acme roadmap');
-    $assert->elementsCount('css', 'ol.search-results > li', 3);
+    // The results are core's: Stark prints them as core's item list and
+    // search result templates do, not as the view's own list.
+    $assert->elementsCount('css', 'ol > li > h3 > a', 3);
+    $assert->elementNotExists('css', 'li.search-result');
     // The excerpt highlights the keyword, as core's snippet did.
-    $assert->elementExists('css', 'p.search-result__snippet strong');
+    $assert->elementExists('css', 'ol > li > p strong');
     // Results vary by the keys ("url" covers "url.query_args" after cache
     // context optimization), also for the anonymous page cache.
     $contexts = explode(' ', (string) $this->getSession()->getResponseHeader('X-Drupal-Cache-Contexts'));
