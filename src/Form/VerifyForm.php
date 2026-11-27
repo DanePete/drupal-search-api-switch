@@ -205,7 +205,7 @@ class VerifyForm extends FormBase {
         $note = $this->t('Neither found anything');
       }
       $rows[] = [
-        ['data' => ['#plain_text' => $row['query']]],
+        ['data' => ['#plain_text' => $row['query']], 'class' => ['search-api-switch-query']],
         (string) $row['core_total'],
         (string) $row['search_api_total'],
         $row['coverage'] === NULL ? '-' : $this->t('@found of @top (@percent)', [
@@ -233,6 +233,7 @@ class VerifyForm extends FormBase {
         $this->t('Note'),
       ],
       '#rows' => $rows,
+      '#attached' => ['library' => ['search_api_switch/verify']],
     ];
     foreach ($report['rows'] as $i => $row) {
       // Compare like with like: core's first page with Search API's.

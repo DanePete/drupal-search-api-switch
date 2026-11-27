@@ -1,0 +1,4 @@
+verify:
+  css:
+    component:
+      css/verify.css: {}

@@ -1,0 +1,9 @@
+/**
+ * @file
+ * The verify comparison: queries are shown exactly as typed.
+ */
+
+/* A hyphen added at a line break would read as part of the query. */
+.search-api-switch-query {
+  hyphens: manual;
+}
