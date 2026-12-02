@@ -45,6 +45,7 @@ services:
       $routeBuilder: '@router.builder'
       $logger: '@logger.channel.search_api_switch'
       $indexingBatchHelper: '@search_api.indexing_batch_helper'
+      $processorPluginManager: '@plugin.manager.search_api.processor'
   Drupal\search_api_switch\Switch\SwitchApplier: '@search_api_switch.applier'
 
   search_api_switch.indexer:

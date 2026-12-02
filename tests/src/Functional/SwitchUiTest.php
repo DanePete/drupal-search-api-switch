@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\search_api_switch\Functional;
 
 use Drupal\block\Entity\Block;
+use Drupal\search_api\Entity\Index;
 use Drupal\search_api_switch\Switch\SwitchLedger;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -165,6 +166,58 @@ class SwitchUiTest extends SwitchFunctionalTestBase {
     $button = $this->assertSession()->buttonExists('Apply this plan');
     $this->assertTrue($button->hasAttribute('disabled'));
     $this->assertSession()->pageTextContains('Resolve the errors in the findings above to apply the plan.');
+  }
+
+  /**
+   * Saving the index's Processors tab unchanged keeps the index as it is.
+   *
+   * The switch stores processor settings as the form saves them, including
+   * the weights of processors Search API adds by itself; otherwise the first
+   * save of the tab queues every item for reindexing.
+   */
+  public function testProcessorsTabSavedUnchangedKeepsTheIndex(): void {
+    // A processor Search API adds by itself and that runs while indexing,
+    // as Search API Solr's date ranges are.
+    $this->container->get('module_installer')->install(['search_api_switch_locked_test']);
+    $this->drupalLogin($this->operator);
+    $this->drupalGet('admin/config/search/search-api-switch');
+    $this->submitForm([], 'Apply this plan');
+    $this->assertSession()->pageTextContains('5 of 5 items indexed');
+    $before = $this->processorSettings();
+
+    $this->drupalLogin($this->drupalCreateUser(['administer search_api', 'access administration pages']));
+    $this->drupalGet('admin/config/search/search-api/index/site_search_content/processors');
+    $this->submitForm([], 'Save');
+    $after = $this->processorSettings();
+    $both = json_encode(['before' => $before, 'after' => $after]);
+    $this->assertSame($before, $after, 'The form saved the settings the switch stored: ' . $both);
+    $this->assertSession()->pageTextContains('No values were changed.');
+    $index = Index::load('site_search_content');
+    $this->assertNotNull($index);
+    $this->assertSame(0, $index->getTrackerInstance()->getRemainingItemsCount(), 'Nothing was queued for reindexing.');
+  }
+
+  /**
+   * Reads the stored processor settings of the switched index afresh.
+   *
+   * @return array<string, mixed>
+   *   The settings, keys sorted at every level so only values count.
+   */
+  protected function processorSettings(): array {
+    $this->container->get('config.factory')->reset('search_api.index.site_search_content');
+    $settings = (array) $this->config('search_api.index.site_search_content')->get('processor_settings');
+    $sort = static function (array &$value) use (&$sort): void {
+      if (!array_is_list($value)) {
+        ksort($value);
+      }
+      foreach ($value as &$child) {
+        if (is_array($child)) {
+          $sort($child);
+        }
+      }
+    };
+    $sort($settings);
+    return $settings;
   }
 
   /**

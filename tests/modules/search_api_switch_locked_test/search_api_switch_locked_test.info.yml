@@ -1,0 +1,8 @@
+name: 'Search API Switch locked processor test'
+type: module
+description: 'A locked, hidden processor that runs while indexing, as Search API Solr adds to every index.'
+package: Testing
+hidden: true
+core_version_requirement: ^11.3 || ^12
+dependencies:
+  - search_api:search_api

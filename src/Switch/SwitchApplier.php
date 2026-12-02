@@ -17,6 +17,7 @@ use Drupal\Core\Routing\RouteBuilderInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\search_api\IndexInterface;
+use Drupal\search_api\Processor\ProcessorPluginManager;
 use Drupal\search_api\Utility\IndexingBatchHelperInterface;
 use Drupal\search_api_switch\Event\DefinitionAlterEvent;
 use Drupal\search_api_switch\Event\SearchApiSwitchEvents;
@@ -71,6 +72,7 @@ class SwitchApplier {
     protected LoggerInterface $logger,
     protected IndexingBatchHelperInterface $indexingBatchHelper,
     protected LanguageManagerInterface $languageManager,
+    protected ProcessorPluginManager $processorPluginManager,
   ) {}
 
   /**
@@ -300,10 +302,33 @@ class SwitchApplier {
     }
     /** @var \Drupal\Core\Config\Entity\ConfigEntityInterface $entity */
     $entity = $storage->create($event->getValues());
+    if ($entity instanceof IndexInterface) {
+      $this->settleProcessorWeights($entity);
+    }
     $entity->save();
     $this->ledger->recordCreated($entity, $kind);
     $this->assertSurvivesSearchUninstall($entity);
     return (string) $this->t('Created @label.', ['@label' => (string) $entity->label()]);
+  }
+
+  /**
+   * Gives every processor of a new index the weights its Processors tab saves.
+   *
+   * The tab posts a weight for each stage it shows, for hidden processors
+   * too. A processor Search API adds by itself has none until then (Search
+   * API Solr's date ranges, on every index once that module is installed),
+   * and it runs while indexing, so the first save of the tab would change
+   * its settings and queue every item for reindexing.
+   */
+  protected function settleProcessorWeights(IndexInterface $index): void {
+    $stages = array_keys($this->processorPluginManager->getProcessingStages());
+    foreach ($index->getProcessors() as $processor) {
+      foreach ($stages as $stage) {
+        if ($processor->supportsStage($stage)) {
+          $processor->setWeight($stage, $processor->getWeight($stage));
+        }
+      }
+    }
   }
 
   /**
