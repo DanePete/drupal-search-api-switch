@@ -134,6 +134,30 @@ class SwitchCutoverSafetyTest extends SwitchKernelTestBase {
   }
 
   /**
+   * The /search path keeps redirecting when no other core page is enabled.
+   *
+   * Core builds its /search route only while some search page is enabled, so
+   * on a site whose only page is the switched one the route is gone after
+   * cutover, and it goes with Search when that is uninstalled.
+   */
+  public function testSearchRootRedirectsWithoutOtherPages(): void {
+    foreach (SearchPage::loadMultiple() as $id => $page) {
+      if ($id !== 'node_search') {
+        $page->disable()->save();
+      }
+    }
+    $this->applyPlan(new PlanOptions(searchRoot: FALSE));
+    $this->assertSame('/search/node', $this->redirectTarget('/search'));
+    \Drupal::service('search_api_switch.cutover')->execute(FALSE);
+    $this->assertSame([], \Drupal::service('search.search_page_repository')->getActiveSearchPages());
+    $this->assertSame('/search/node', $this->redirectTarget('/search'));
+
+    \Drupal::service('search_api_switch.cutover')->execute(TRUE);
+    $this->assertSame(SwitchLedger::STAGE_FINALIZED, $this->ledger()->stage());
+    $this->assertSame('/search/node', $this->redirectTarget('/search'));
+  }
+
+  /**
    * New content between review and apply does not invalidate the plan.
    *
    * The reviewer's R3, with core's own index: saving a node leaves it one

@@ -406,6 +406,44 @@ class PlanBuilderTest extends UnitTestCase {
   }
 
   /**
+   * A role's permissions add up with the authenticated role's, as in core.
+   *
+   * Core lets anyone search who holds both permissions through any of their
+   * roles. Here "access content" comes from the authenticated role and
+   * "search content" from the member role alone, so members search today
+   * and must keep searching, while other signed-in users must not start.
+   */
+  public function testAccessAddsUpAuthenticatedPermissions(): void {
+    $role = static fn (string $label, bool $search, bool $content): array => [
+      'label' => $label,
+      'admin' => FALSE,
+      'search' => $search,
+      'content' => $content,
+      'advanced' => FALSE,
+    ];
+    $plan = $this->builder->build($this->site([
+      'roles' => [
+        'anonymous' => $role('Anonymous user', FALSE, FALSE),
+        'authenticated' => $role('Authenticated user', FALSE, TRUE),
+        'member' => $role('Acme member', TRUE, FALSE),
+      ],
+    ]), new PlanOptions());
+    $this->assertSame(['type' => 'role', 'perm' => '', 'roles' => ['member']], $plan->access);
+    $this->assertNotContains('nobody_can_search', $this->codes($plan, Severity::Warning));
+
+    // The other way round: "search content" for every signed-in user,
+    // "access content" for members only. Again only members may search.
+    $plan = $this->builder->build($this->site([
+      'roles' => [
+        'anonymous' => $role('Anonymous user', FALSE, FALSE),
+        'authenticated' => $role('Authenticated user', TRUE, FALSE),
+        'member' => $role('Acme member', FALSE, TRUE),
+      ],
+    ]), new PlanOptions());
+    $this->assertSame(['type' => 'perm', 'perm' => 'access content', 'roles' => []], $plan->access);
+  }
+
+  /**
    * IDs never collide with existing configuration.
    */
   public function testIdsAvoidCollisions(): void {

@@ -19,6 +19,7 @@ use Drupal\search_api_switch\SwitchUninstallValidator;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\layout_builder\Section;
 use Drupal\layout_builder\SectionComponent;
+use Drupal\node\Entity\Node;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
 use Drupal\user\UserInterface;
@@ -397,6 +398,70 @@ class SwitchScenariosTest extends SwitchKernelTestBase {
 
     \Drupal::service('search_api_switch.cutover')->execute(FALSE);
     $this->assertSame([], \Drupal::service('search_api_switch.uninstall_validator')->validate('search'));
+  }
+
+  /**
+   * Node grants hide the same content from both engines.
+   *
+   * A switch that showed visitors what core's node access hid would be the
+   * worst outcome. Every node here is controlled by node_access_test's
+   * grants, which only accounts with "node test view" (and the author) hold.
+   * The same account searches both engines one after the other, so the new
+   * view's results cache must keep them apart too.
+   */
+  public function testNodeGrantsHideTheSameContent(): void {
+    $this->enableModules(['node_access_test']);
+    $author = User::create(['name' => 'acme_author', 'status' => 1]);
+    $author->save();
+    $titles = [
+      'Acme anvils for every workshop' => TRUE,
+      'Visiting the Acme factory' => TRUE,
+      'Unpublished Acme roadmap' => FALSE,
+    ];
+    foreach ($titles as $title => $published) {
+      Node::create(['type' => 'article', 'title' => $title, 'status' => $published, 'uid' => $author->id()])->save();
+    }
+    Role::create(['id' => 'acme_staff', 'label' => 'Acme staff'])
+      ->grantPermission('access content')
+      ->grantPermission('search content')
+      ->grantPermission('node test view')
+      ->save();
+    $staff = User::create(['name' => 'acme_staff', 'status' => 1, 'roles' => ['acme_staff']]);
+    $staff->save();
+    $this->updateCoreIndex();
+    $this->applyPlan();
+
+    $verifier = \Drupal::service('search_api_switch.verifier');
+    foreach ([[NULL, 0], [$staff, 2], [NULL, 0]] as [$account, $expected]) {
+      $row = $verifier->verify(['acme'], $account)['rows'][0];
+      $this->assertSame($expected, $row['core_total'], 'Core');
+      $this->assertSame($expected, $row['search_api_total'], 'Search API');
+      $this->assertEqualsCanonicalizing($row['core'], $row['search_api']);
+    }
+  }
+
+  /**
+   * The module that provides a switched page cannot go before cutover.
+   *
+   * Uninstalling it deletes the core page that still serves visitors, as
+   * uninstalling Search would: content search lives in search_node on
+   * Drupal 11.4 and in contributed Search, and in Node on 11.3.
+   */
+  public function testUninstallValidatorKeepsSwitchedPageProviders(): void {
+    $this->createContent();
+    $this->applyPlan();
+    $providers = array_diff($this->loadPage('node_search')->getDependencies()['module'] ?? [], ['search']);
+    $this->assertNotEmpty($providers);
+    $validator = \Drupal::service('search_api_switch.uninstall_validator');
+    foreach ($providers as $module) {
+      $this->assertCount(1, $validator->validate($module), $module);
+    }
+    // After cutover Search goes, and its submodules with it.
+    \Drupal::service('search_api_switch.cutover')->execute(FALSE);
+    $validator = \Drupal::service('search_api_switch.uninstall_validator');
+    foreach ($providers as $module) {
+      $this->assertSame([], $validator->validate($module), $module);
+    }
   }
 
   /**

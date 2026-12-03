@@ -452,7 +452,15 @@ class PlanBuilder {
     $can_search = [];
     $can_view = [];
     $advanced = [];
+    // Every signed-in user also holds the authenticated role, so core lets a
+    // role search when it has one permission and that role the other.
+    $authenticated = $analysis->roles['authenticated'] ?? NULL;
     foreach ($analysis->roles as $id => $role) {
+      if ($authenticated !== NULL && $id !== 'anonymous') {
+        foreach (['search', 'content', 'advanced'] as $permission) {
+          $role[$permission] = $role[$permission] || $authenticated[$permission];
+        }
+      }
       if ($role['admin'] || $role['content']) {
         $can_view[] = (string) $id;
         if ($role['admin'] || $role['search']) {

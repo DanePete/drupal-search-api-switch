@@ -97,8 +97,11 @@ on that page are:
 - **Also answer on /search**: core redirects `/search` to the default search
   page; the new search can answer there directly. Without this, `/search`
   keeps redirecting to the default page's path, which the new view answers
-  after cutover. (Left alone, core would redirect it to whichever core page
-  is still enabled, often user search.)
+  after cutover, also once Search is uninstalled. (Left alone, core would
+  redirect it to whichever core page is still enabled, often user search, or
+  drop `/search` once none is.) That redirect is this module's: after
+  uninstalling Search API Switch, `/search` answers only if the new search
+  answers there.
 
 ## Usage
 
@@ -245,8 +248,9 @@ fingerprint matches the reviewed one.
   titles with highlighted excerpts and a "type - date" line, using core's
   `search-result` classes. Access is "access content" when the roles that may
   search equal the roles that may view content, and an explicit role list
-  otherwise: the view must never depend on Search's own "search content"
-  permission, or uninstalling Search would delete it.
+  otherwise, counting what every signed-in role gets from the authenticated
+  role, as core does: the view must never depend on Search's own "search
+  content" permission, or uninstalling Search would delete it.
 - **Blocks**: one per core search form block that submits to a switched page,
   in the same theme, region and weight, with its label and visibility
   conditions, disabled until cutover. The block form's field is labelled
@@ -325,9 +329,10 @@ it.
 Uninstalling Search also uninstalls its submodules (`search_node`,
 `search_help`, `search_user`), and refuses if any other module requires
 Search, if any uninstall validator objects, or if it would delete anything
-the switch created. An uninstall validator stops anyone uninstalling Search
-while a plan is applied but not cut over, and this module while a plan is
-applied, or cut over with Search still installed: its record is what
+the switch created. An uninstall validator stops anyone uninstalling Search,
+or the module that provides a switched page's plugin (`search_node`, for
+one), while a plan is applied but not cut over, and this module while a plan
+is applied, or cut over with Search still installed: its record is what
 restores the core pages.
 
 ### Theme compatibility
@@ -500,7 +505,9 @@ you tell it to delete edited configuration.
 
 **Can I uninstall this module afterwards?**
 Yes, once Search is uninstalled (or the switch is rolled back). What it built
-stays, and so does the theme compatibility module. It refuses while a plan
+stays, and so does the theme compatibility module. If the new search does not
+answer on `/search` itself, the redirect from `/search` to the switched page
+goes with this module. It refuses while a plan
 is applied, and after cutover while Search is still installed, because its
 record is what restores the core pages.
 

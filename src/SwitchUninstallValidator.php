@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\search_api_switch;
 
+use Drupal\Core\Config\Entity\ConfigEntityInterface;
 use Drupal\Core\Config\StorageInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ConfigImportModuleUninstallValidatorInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
@@ -32,6 +34,7 @@ class SwitchUninstallValidator implements ConfigImportModuleUninstallValidatorIn
     protected SwitchLedger $ledger,
     TranslationInterface $string_translation,
     protected ?ModuleHandlerInterface $moduleHandler = NULL,
+    protected ?EntityTypeManagerInterface $entityTypeManager = NULL,
   ) {
     $this->stringTranslation = $string_translation;
   }
@@ -79,8 +82,33 @@ class SwitchUninstallValidator implements ConfigImportModuleUninstallValidatorIn
       'search_api_switch' => [
         $this->t('A switch to Search API is in progress. Cut over or roll it back first, so nothing it created is left behind unrecorded'),
       ],
-      default => [],
+      default => $this->providesSwitchedPage($module) ? [
+        $this->t('Search API Switch has applied a plan that is not cut over yet, and this module provides a search page it switches, which still serves visitors. Uninstalling it would delete that page. Cut over first or roll the switch back'),
+      ] : [],
     };
+  }
+
+  /**
+   * Whether uninstalling a module would delete a switched core search page.
+   *
+   * The plugin of a search page comes from a module (content search from
+   * search_node on Drupal 11.4 and later and in contributed Search, from
+   * Node before; Google pages from their modules), and the page goes with it.
+   */
+  protected function providesSwitchedPage(string $module): bool {
+    if ($this->entityTypeManager === NULL || !$this->entityTypeManager->hasDefinition('search_page')) {
+      return FALSE;
+    }
+    $ids = array_column($this->ledger->pages(), 'page');
+    if ($ids === []) {
+      return FALSE;
+    }
+    foreach ($this->entityTypeManager->getStorage('search_page')->loadMultiple($ids) as $page) {
+      if ($page instanceof ConfigEntityInterface && in_array($module, $page->getDependencies()['module'] ?? [], TRUE)) {
+        return TRUE;
+      }
+    }
+    return FALSE;
   }
 
 }
