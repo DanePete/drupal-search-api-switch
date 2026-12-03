@@ -64,7 +64,7 @@ class RollbackForm extends FormBase {
     $form['force'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Also delete configuration that was edited after the switch created it'),
-      '#description' => $this->t('Without this, rolling back refuses while a view or index the switch created has been edited, so those edits are never lost by accident.'),
+      '#description' => $this->t('Without this, rolling back refuses while a view or index the switch created has been edited, so those edits are never lost by accident, and while a core search block or page the switch replaced has been deleted, so its replacement is not removed with nothing in its place.'),
       '#default_value' => $force,
     ];
     $form['actions'] = ['#type' => 'actions'];

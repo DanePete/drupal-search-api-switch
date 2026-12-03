@@ -487,13 +487,28 @@ class SwitchCutover {
         $new = $blocks->load(substr($name, strlen('block.block.')));
         /** @var \Drupal\block\BlockInterface|null $core */
         $core = $record['source'] !== '' ? $blocks->load(substr($record['source'], strlen('block.block.'))) : NULL;
+        if ($new === NULL || $core === NULL) {
+          continue;
+        }
         // Only take over an enabled core block: a disabled one stays
-        // disabled, and so does its replacement.
-        if ($new !== NULL && $core !== NULL && $core->status()) {
-          $core->disable()->save();
-          $this->ledger->recordModified($core, TRUE, FALSE);
+        // disabled, and so does its replacement. A core block this switch
+        // already disabled counts as enabled, so a cutover that stopped
+        // half-way is finished by the next one.
+        $taken = $this->ledger->modified()[$core->getConfigDependencyName()] ?? NULL;
+        $ours = $taken !== NULL && $taken['uuid'] === (string) $core->uuid() && $taken['status_before'];
+        if (!$core->status() && !$ours) {
+          continue;
+        }
+        // The replacement first, and the record before the core block
+        // changes: whichever save fails, a search form is still shown and
+        // the rollback knows what to restore.
+        if (!$new->status()) {
           $new->enable()->save();
           $this->ledger->refresh($new, $was_owned);
+        }
+        if ($core->status()) {
+          $this->ledger->recordModified($core, TRUE, FALSE);
+          $core->disable()->save();
         }
       }
     }
@@ -502,8 +517,9 @@ class SwitchCutover {
       foreach ($this->ledger->pages() as $page) {
         $entity = $storage->load($page['page']);
         if ($entity instanceof SearchPageInterface && $entity->status()) {
-          $entity->disable()->save();
+          // Recorded first, so a failed save leaves nothing unrecorded.
           $this->ledger->recordModified($entity, TRUE, FALSE);
+          $entity->disable()->save();
         }
       }
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\search_api_switch\Switch;
 
+use Drupal\block\BlockInterface;
 use Drupal\Core\Config\ConfigManagerInterface;
 use Drupal\Core\Config\Entity\ConfigEntityInterface;
 use Drupal\Core\Config\Entity\ConfigEntityTypeInterface;
@@ -33,7 +34,9 @@ use Psr\Log\LoggerInterface;
  *   name: a site builder's view rebuilt under the switch's machine name is
  *   theirs;
  * - a core page or block is only re-enabled if it is still in the state the
- *   switch left it in.
+ *   switch left it in;
+ * - what replaced a core page or block that has since been deleted is kept
+ *   unless forced, since nothing would take its place.
  */
 class SwitchRollback {
 
@@ -136,7 +139,7 @@ class SwitchRollback {
     foreach ($this->ledger->modified() as $name => $record) {
       $entity = $this->loadByConfigName($name);
       if ($entity === NULL) {
-        $checks[] = new Notice(Severity::Info, 'restore_gone', $this->t('%name, which the switch disabled, no longer exists.', ['%name' => $name]), $name);
+        $checks[] = $this->goneNotice($name, $delete, $force);
       }
       elseif ($entity->uuid() !== $record['uuid'] || $entity->status() !== $record['status_after']) {
         $checks[] = new Notice(Severity::Info, 'restore_skipped', $this->t('%name has been changed since the switch disabled it, so it is left as it is.', ['%name' => $name]), $name);
@@ -231,6 +234,49 @@ class SwitchRollback {
     finally {
       $this->lock->release('search_api_switch');
     }
+  }
+
+  /**
+   * Explains what rolling back means for a core page or block that is gone.
+   *
+   * Deleting a core block or page the switch disabled is ordinary clean-up
+   * after cutover. Rolling back cannot bring it back, so deleting what
+   * replaced it would leave that place in the theme without a search form,
+   * or the page's path without a search: that needs the operator's word.
+   *
+   * @param string $name
+   *   The configuration name of the core block or page.
+   * @param list<string> $delete
+   *   What the rollback would delete.
+   * @param bool $force
+   *   Whether the operator asked to delete anyway.
+   */
+  protected function goneNotice(string $name, array $delete, bool $force): Notice {
+    $severity = $force ? Severity::Warning : Severity::Error;
+    foreach ($this->ledger->created() as $created => $record) {
+      if ($record['kind'] !== 'block' || $record['source'] !== $name || !in_array($created, $delete, TRUE)) {
+        continue;
+      }
+      $replacement = $this->loadByConfigName($created);
+      $args = [
+        '%name' => $name,
+        '%replacement' => $created,
+        '%theme' => $replacement instanceof BlockInterface ? $replacement->getTheme() : '',
+      ];
+      return new Notice($severity, 'restore_gone_replacement', $force
+        ? $this->t('Core search block %name was deleted after the switch disabled it, so rolling back deletes its replacement %replacement and leaves no search form in its place in the %theme theme. Place a core search form block there afterwards if you want one.', $args)
+        : $this->t('Core search block %name was deleted after the switch disabled it. Rolling back would delete its replacement %replacement and leave no search form in its place in the %theme theme. Place a core search form block where you want one and delete %replacement yourself, then roll back; or roll back with the option to delete edited configuration (--force in Drush) to remove it anyway.', $args), $name);
+    }
+    foreach ($this->ledger->pages() as $page) {
+      if ('search.page.' . $page['page'] !== $name || !in_array('views.view.' . $page['view'], $delete, TRUE)) {
+        continue;
+      }
+      $args = ['%name' => $name, '%view' => 'views.view.' . $page['view'], '@path' => $page['path']];
+      return new Notice($severity, 'restore_gone_replacement', $force
+        ? $this->t('Core search page %name was deleted after the switch disabled it, so rolling back deletes view %view and nothing answers on /@path any more. Create a search page there afterwards if you want one.', $args)
+        : $this->t('Core search page %name was deleted after the switch disabled it. Rolling back would delete view %view, and nothing would answer on /@path any more. Create the search page again, then roll back; or roll back with the option to delete edited configuration (--force in Drush) to remove the view anyway.', $args), $name);
+    }
+    return new Notice(Severity::Info, 'restore_gone', $this->t('%name, which the switch disabled, no longer exists.', ['%name' => $name]), $name);
   }
 
   /**

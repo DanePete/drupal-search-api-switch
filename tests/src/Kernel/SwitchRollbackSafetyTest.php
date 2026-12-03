@@ -131,9 +131,11 @@ class SwitchRollbackSafetyTest extends SwitchKernelTestBase {
     $this->placeSearchBlock('stark_footer_search', NULL, 'stark', 'footer', 4);
     $this->applyPlan();
     \Drupal::service('search_api_switch.cutover')->execute(FALSE);
-    // A site builder turns one core block back on and deletes the other.
+    // A site builder turns one core block back on and deletes the other,
+    // with its replacement: nothing is left there to keep.
     $this->loadBlock('stark_search')->enable()->save();
     $this->loadBlock('stark_footer_search')->delete();
+    $this->loadBlock('stark_footer_search_search_api')->delete();
 
     $checks = $this->rollback()->checks(FALSE);
     $this->assertNotice($checks, 'info', 'restore_skipped', 'block.block.stark_search');
@@ -143,6 +145,63 @@ class SwitchRollbackSafetyTest extends SwitchKernelTestBase {
     $this->assertTrue($this->loadBlock('stark_search')->status());
     $this->assertNull(Block::load('stark_footer_search'));
     $this->assertTrue($this->loadPage('node_search')->status());
+  }
+
+  /**
+   * A replacement whose core block is gone is not deleted by a rollback.
+   *
+   * Deleting the disabled core block after cutover is ordinary clean-up.
+   * Rolling back would then delete the replacement too, and leave that
+   * place in the theme without any search form: the rollback refuses and
+   * says what to do, unless it is told to delete anyway.
+   */
+  public function testDeletedCoreBlockKeepsItsReplacement(): void {
+    $this->placeSearchBlock('stark_footer_search', NULL, 'stark', 'footer', 4);
+    $this->applyPlan();
+    \Drupal::service('search_api_switch.cutover')->execute(FALSE);
+    $this->loadBlock('stark_footer_search')->delete();
+
+    $checks = $this->rollback()->checks(FALSE);
+    $this->assertNotice($checks, 'error', 'restore_gone_replacement', 'block.block.stark_footer_search');
+    $this->assertStringContainsString('stark_footer_search_search_api', $this->message($checks, 'restore_gone_replacement'));
+    try {
+      $this->rollback()->execute(FALSE);
+      $this->fail('The rollback deleted the only search form in the footer.');
+    }
+    catch (SwitchException) {
+      // Expected.
+    }
+    $this->assertTrue($this->loadBlock('stark_footer_search_search_api')->status());
+    $this->assertSame(SwitchLedger::STAGE_CUTOVER, $this->ledger()->stage());
+
+    // Told to, it goes ahead and says what is lost.
+    $checks = $this->rollback()->checks(TRUE);
+    $this->assertNotice($checks, 'warning', 'restore_gone_replacement', 'block.block.stark_footer_search');
+    $this->assertSame([], $this->errors($checks));
+    $this->rollback()->execute(TRUE);
+    $this->assertNull(Block::load('stark_footer_search_search_api'));
+    $this->assertTrue($this->loadBlock('stark_search')->status());
+  }
+
+  /**
+   * A switched core page that is gone keeps its view from a rollback.
+   */
+  public function testDeletedCorePageKeepsItsView(): void {
+    $this->applyPlan();
+    \Drupal::service('search_api_switch.cutover')->execute(FALSE);
+    $this->loadPage('node_search')->delete();
+
+    $checks = $this->rollback()->checks(FALSE);
+    $this->assertNotice($checks, 'error', 'restore_gone_replacement', 'search.page.node_search');
+    $this->assertStringContainsString('/search/node', $this->message($checks, 'restore_gone_replacement'));
+    try {
+      $this->rollback()->execute(FALSE);
+      $this->fail('The rollback deleted the only search on /search/node.');
+    }
+    catch (SwitchException) {
+      // Expected.
+    }
+    $this->assertNotNull(View::load('site_search_node_search'));
   }
 
   /**

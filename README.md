@@ -290,6 +290,10 @@ record:
   this cannot be forced;
 - core pages and blocks are re-enabled only if they are still as the switch
   left them;
+- what replaced a core block or page that was deleted after cutover is not
+  deleted unless the operator forces it: rolling back cannot restore the core
+  one, and the theme would be left without a search form there (or the path
+  without a search);
 - a module the switch installed is uninstalled only if nothing else uses it.
 
 Operations that can rebuild the container (installing the database backend,
@@ -319,7 +323,10 @@ blocks are) gets one, recorded like the others, because the core block would
 throw once its page is disabled. Then cutover enables the view pages and
 replacement blocks, disables the replaced core blocks (only if they were
 enabled) and the switched core pages, and rebuilds the router: Views then
-owns the core paths. When the default page was switched without `/search`,
+owns the core paths. Each replacement is enabled before its core block is
+disabled, and each change is recorded before it is made, so a cutover that
+stops part-way never leaves a place without a search form, and cutting over
+again finishes it. When the default page was switched without `/search`,
 a route alteration keeps `/search` redirecting to that page's path, as core
 did, instead of to whichever core page is left. A core search block placed
 after cutover that submits to a switched page is hidden (its page's route is
@@ -478,6 +485,11 @@ explanation and whose message is the English one for logs.
   listed under "Differences". Common causes: content of a type rendered
   without its text in the `search_index` view mode, or a minimum word length
   difference on an existing server.
+- **Rollback refuses because a core search block or page was deleted.** The
+  switch disabled it at cutover and someone deleted it since. Place a core
+  search form block where you want one (or create the search page again) and
+  delete the replacement block yourself, or roll back with `--force` (the
+  option to delete edited configuration) to remove the replacement anyway.
 - **Rollback refuses because something depends on the switch.** Someone
   built on what the switch created (a view on its index, an index on its
   server). Remove that, or keep the switch.

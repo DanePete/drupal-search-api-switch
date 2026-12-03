@@ -158,6 +158,66 @@ class SwitchCutoverSafetyTest extends SwitchKernelTestBase {
   }
 
   /**
+   * A cutover stopped by a failed save never leaves a theme without a form.
+   *
+   * Any block save can fail: a module's presave hook throws, the database
+   * goes away. Whichever of the two saves fails, one of the two search forms
+   * stays enabled, and cutting over again finishes the job.
+   */
+  public function testInterruptedCutoverKeepsSearchForm(): void {
+    $this->enableModules(['search_api_switch_test']);
+    $this->applyPlan();
+    $failures = [
+      ['id' => 'stark_search_search_api', 'status' => TRUE],
+      ['id' => 'stark_search', 'status' => FALSE],
+    ];
+    foreach ($failures as $failure) {
+      \Drupal::state()->set('search_api_switch_test.fail_block_save', $failure);
+      try {
+        \Drupal::service('search_api_switch.cutover')->execute(FALSE);
+        $this->fail('The simulated failure did not stop the cutover.');
+      }
+      catch (\RuntimeException $e) {
+        $this->assertStringContainsString('Simulated failure', $e->getMessage());
+      }
+      $this->assertSame(SwitchLedger::STAGE_APPLIED, $this->ledger()->stage());
+      $this->assertTrue($this->loadBlock('stark_search')->status() || $this->loadBlock('stark_search_search_api')->status(), $failure['id'] . ': a search form is still shown.');
+    }
+
+    \Drupal::state()->delete('search_api_switch_test.fail_block_save');
+    \Drupal::service('search_api_switch.cutover')->execute(FALSE);
+    $this->assertSame(SwitchLedger::STAGE_CUTOVER, $this->ledger()->stage());
+    $this->assertFalse($this->loadBlock('stark_search')->status());
+    $this->assertTrue($this->loadBlock('stark_search_search_api')->status());
+
+    \Drupal::service('search_api_switch.rollback')->execute(FALSE);
+    $this->assertTrue($this->loadBlock('stark_search')->status());
+    $this->assertNull(Block::load('stark_search_search_api'));
+  }
+
+  /**
+   * A cutover that 1.0.2 left half-done is finished by the next one.
+   *
+   * Release 1.0.2 disabled the core block before enabling its replacement,
+   * so a failed save could leave both disabled, with the core block recorded
+   * as taken over.
+   */
+  public function testHalfDoneCutoverIsFinished(): void {
+    $this->applyPlan();
+    $core = $this->loadBlock('stark_search');
+    $this->ledger()->recordModified($core, TRUE, FALSE);
+    $core->disable()->save();
+    $this->assertFalse($this->loadBlock('stark_search_search_api')->status());
+
+    \Drupal::service('search_api_switch.cutover')->execute(FALSE);
+    $this->assertFalse($this->loadBlock('stark_search')->status());
+    $this->assertTrue($this->loadBlock('stark_search_search_api')->status());
+    $this->assertSame(SwitchLedger::STAGE_CUTOVER, $this->ledger()->stage());
+    \Drupal::service('search_api_switch.rollback')->execute(FALSE);
+    $this->assertTrue($this->loadBlock('stark_search')->status());
+  }
+
+  /**
    * New content between review and apply does not invalidate the plan.
    *
    * The reviewer's R3, with core's own index: saving a node leaves it one
